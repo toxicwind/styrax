@@ -2,17 +2,17 @@
   <img src="https://raw.githubusercontent.com/wezterm/wezterm/main/assets/icon/wezterm-icon.svg" height="96" alt="wezterm" />
 </p>
 
-<h1 align="center">estate / wezterm</h1>
+<h1 align="center">Pens / wezterm</h1>
 
 <p align="center">
   <a href="https://github.com/wezterm/wezterm"><img src="https://img.shields.io/badge/upstream-wezterm%2Fwezterm-blue?style=flat-square" alt="upstream" /></a>
-  <a href="https://github.com/estate/wezterm/actions"><img src="https://img.shields.io/github/actions/workflow/status/estate/wezterm/ci.yml?style=flat-square" alt="ci" /></a>
+  <a href="https://github.com/Pens/wezterm/actions"><img src="https://img.shields.io/github/actions/workflow/status/Pens/wezterm/ci.yml?style=flat-square" alt="ci" /></a>
   <a href="./LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-yellow?style=flat-square" alt="license" /></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-1.7+-orange?style=flat-square&logo=rust" alt="rust" /></a>
 </p>
 
 <p align="center">
-  <strong>estate fork</strong> of <a href="https://github.com/wezterm/wezterm">wezterm/wezterm</a> — GPU-accelerated terminal emulator.<br/>
+  <strong>Pens fork</strong> of <a href="https://github.com/wezterm/wezterm">wezterm/wezterm</a> — GPU-accelerated terminal emulator.<br/>
   Tracks upstream <code>main</code> (last merge <code>372548295</code>) with local protocol extensions.
 </p>
 
