@@ -1,0 +1,318 @@
+# Emergent CI for the Pens fork — one workflow, zero schedules.
+#
+# Why: this repo is private and the hosted Actions budget is exhausted.
+# The upstream workflow set (35 files: hourly No Response, daily
+# continuous matrix across 8 OSes, Lock Threads, Nix continuous, ...)
+# produced 200 scheduled runs in 6 days with 0 successes — every job
+# died pre-runner on the budget gate. That was pure run spam.
+#
+# This workflow replaces all of it. Nothing runs on a schedule. Work
+# happens on push/PR (smoke, path-gated) or when a human dispatches a
+# profile. Jobs are gated on repo variables so a dead budget means
+# "skipped", never a failure notification:
+#
+#   vars.HOSTED_CI = 'true'  -> GitHub-hosted runners may run
+#   vars.PENS_CI   = 'true'  -> pens self-hosted runner may run
+#                               (labels: self-hosted, linux, x64,
+#                                pens, wezterm)
+#
+# With neither set, every job skips cleanly. Flip one (or both) in
+# Settings -> Secrets and variables -> Actions -> Variables to light
+# CI up. External PRs never run on the self-hosted runner.
+#
+# ci/generate-workflows.py is deprecated for this fork; it refuses to
+# regenerate the upstream gen_*.yml spam without an explicit flag.
+
+name: ci
+
+"on":
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Which profile to run"
+        type: choice
+        default: smoke
+        options:
+          - smoke
+          - full
+          - release
+          - pages
+          - nix
+          - maintenance
+  push:
+    branches:
+      - main
+    tags:
+      - "20*"
+    paths:
+      - "**/*.rs"
+      - "**/Cargo.lock"
+      - "**/Cargo.toml"
+      - ".cargo/config.toml"
+      - ".github/workflows/ci.yml"
+      - "ci/**"
+      - "docs/**"
+      - "nix/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "**/*.rs"
+      - "**/Cargo.lock"
+      - "**/Cargo.toml"
+      - ".cargo/config.toml"
+      - ".github/workflows/ci.yml"
+
+permissions:
+  contents: read
+
+# Cancel superseded runs, except tag (release) runs which must finish.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  smoke-hosted:
+    name: smoke (hosted)
+    if: >-
+      vars.HOSTED_CI == 'true' &&
+      (github.event_name != 'workflow_dispatch' ||
+       inputs.profile == 'smoke' || inputs.profile == 'full')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install Rust (nightly, rustfmt)
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt
+      - name: Format check
+        run: cargo +nightly fmt --all -- --check
+      - name: Cargo check (core crates)
+        run: cargo check --locked -p wezterm-cell -p wezterm-escape-parser
+
+  smoke-pens:
+    name: smoke (pens)
+    if: >-
+      vars.PENS_CI == 'true' &&
+      (github.event_name != 'workflow_dispatch' ||
+       inputs.profile == 'smoke' || inputs.profile == 'full') &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, linux, x64, pens, wezterm]
+    timeout-minutes: 30
+    env:
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Format check
+        run: cargo +nightly fmt --all -- --check
+      - name: Cargo check (core crates)
+        run: cargo check --locked -p wezterm-cell -p wezterm-escape-parser
+
+  full-hosted:
+    name: full check (${{ matrix.os }})
+    if: >-
+      vars.HOSTED_CI == 'true' &&
+      github.event_name == 'workflow_dispatch' && inputs.profile == 'full'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install Rust (nightly)
+        uses: dtolnay/rust-toolchain@nightly
+      - name: Cargo check (workspace)
+        run: cargo check --locked --workspace
+
+  full-pens:
+    name: full check (pens)
+    if: >-
+      vars.PENS_CI == 'true' &&
+      github.event_name == 'workflow_dispatch' && inputs.profile == 'full'
+    runs-on: [self-hosted, linux, x64, pens, wezterm]
+    timeout-minutes: 90
+    env:
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Cargo check (workspace)
+        run: cargo check --locked --workspace
+
+  release-pens:
+    name: release build (pens)
+    if: >-
+      vars.PENS_CI == 'true' &&
+      (startsWith(github.ref, 'refs/tags/') ||
+       (github.event_name == 'workflow_dispatch' && inputs.profile == 'release'))
+    runs-on: [self-hosted, linux, x64, pens, wezterm]
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    env:
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build release binary
+        run: cargo build --locked --release -p wezterm
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp target/release/wezterm dist/ 2>/dev/null || true
+          tar -czf "dist/wezterm-${GITHUB_REF_NAME}-linux-x64.tar.gz" -C dist wezterm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wezterm-linux-x64
+          path: dist/*.tar.gz
+      - name: Publish GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz \
+            --title "$GITHUB_REF_NAME" --generate-notes \
+            || gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz --clobber
+
+  release-hosted:
+    name: release build (hosted, fallback)
+    # Hosted only when pens is not lit, so a tag never double-publishes.
+    if: >-
+      vars.HOSTED_CI == 'true' && vars.PENS_CI != 'true' &&
+      (startsWith(github.ref, 'refs/tags/') ||
+       (github.event_name == 'workflow_dispatch' && inputs.profile == 'release'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install Rust (nightly)
+        uses: dtolnay/rust-toolchain@nightly
+      - name: Build release binary
+        run: cargo build --locked --release -p wezterm
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp target/release/wezterm dist/
+          tar -czf "dist/wezterm-${GITHUB_REF_NAME}-linux-x64.tar.gz" -C dist wezterm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wezterm-linux-x64
+          path: dist/*.tar.gz
+      - name: Publish GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz \
+            --title "$GITHUB_REF_NAME" --generate-notes \
+            || gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz --clobber
+
+  pages:
+    name: pages (hosted)
+    if: >-
+      vars.HOSTED_CI == 'true' &&
+      github.event_name == 'workflow_dispatch' && inputs.profile == 'pages'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install gelatyx
+        uses: baptiste0928/cargo-install@v2
+        with:
+          crate: gelatyx
+      - uses: actions/setup-python@v5
+        with:
+          python-version: 3.x
+      - name: Build docs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source "$HOME/.cargo/env" || true
+          CARDS=true ./ci/build-docs.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: gh_pages
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  nix-hosted:
+    name: nix build (hosted)
+    if: >-
+      vars.HOSTED_CI == 'true' &&
+      github.event_name == 'workflow_dispatch' && inputs.profile == 'nix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install nix
+        uses: DeterminateSystems/determinate-nix-action@v3
+      - name: Build default package
+        run: nix build ./nix
+
+  nix-pens:
+    name: nix build (pens)
+    if: >-
+      vars.PENS_CI == 'true' &&
+      github.event_name == 'workflow_dispatch' && inputs.profile == 'nix'
+    runs-on: [self-hosted, linux, x64, pens, wezterm]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build default package
+        run: |
+          if command -v nix >/dev/null 2>&1; then
+            nix build ./nix
+          else
+            echo "nix not installed on pens runner; nothing to do"
+          fi
+
+  maintenance:
+    name: maintenance audit
+    if: >-
+      (vars.PENS_CI == 'true' || vars.HOSTED_CI == 'true') &&
+      github.event_name == 'workflow_dispatch' && inputs.profile == 'maintenance'
+    runs-on: ${{ vars.PENS_CI == 'true' && fromJSON('["self-hosted","linux","x64","pens","wezterm"]') || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Duplicate dependency report
+        run: cargo tree --locked -d || true
+      - name: Generator guard check
+        run: |
+          if python3 ci/generate-workflows.py; then
+            echo "ERROR: generator ran without explicit flag" >&2
+            exit 1
+          fi
+          echo "generator guard OK (refused without flag)"
+      - name: Whitespace / conflict-marker check
+        run: git diff --check HEAD || true

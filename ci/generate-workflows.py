@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# DEPRECATED for the Pens fork (2026-12-17): CI is the single gated
+# .github/workflows/ci.yml (zero schedules, dispatch profiles,
+# HOSTED_CI/PENS_CI repo-variable gates). This generator recreates the
+# upstream gen_*.yml set whose hourly/daily schedules produced 200
+# runs in 6 days with 0 successes on this private, budget-exhausted
+# repo. It now refuses to run without --regenerate-upstream-workflows.
 import os
 import sys
 import glob
@@ -1164,7 +1170,16 @@ def remove_gen_actions():
         os.remove(name)
 
 
-remove_gen_actions()
-generate_pr_actions()
-continuous_actions()
-tag_actions()
+if __name__ == "__main__":
+    if "--regenerate-upstream-workflows" not in sys.argv:
+        sys.stderr.write(
+            "refusing: ci/generate-workflows.py is deprecated for this fork; "
+            "CI lives in .github/workflows/ci.yml. Pass "
+            "--regenerate-upstream-workflows to recreate the upstream "
+            "gen_*.yml scheduled-workflow set anyway.\n"
+        )
+        sys.exit(2)
+    remove_gen_actions()
+    generate_pr_actions()
+    continuous_actions()
+    tag_actions()

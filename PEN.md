@@ -6,9 +6,9 @@
 
 <p align="center">
   <a href="https://github.com/wezterm/wezterm"><img src="https://img.shields.io/badge/upstream-wezterm%2Fwezterm-blue?style=flat-square" alt="upstream" /></a>
-  <a href="https://github.com/Pens/wezterm/actions"><img src="https://img.shields.io/github/actions/workflow/status/Pens/wezterm/ci.yml?style=flat-square" alt="ci" /></a>
+  <a href="https://github.com/toxicwind/wezterm/actions"><img src="https://img.shields.io/github/actions/workflow/status/toxicwind/wezterm/ci.yml?style=flat-square" alt="ci" /></a>
   <a href="./LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-yellow?style=flat-square" alt="license" /></a>
-  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-1.7+-orange?style=flat-square&logo=rust" alt="rust" /></a>
+  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-edition%202024%20(nightly)-orange?style=flat-square&logo=rust" alt="rust" /></a>
 </p>
 
 <p align="center">
