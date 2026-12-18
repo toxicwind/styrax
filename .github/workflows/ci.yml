@@ -51,7 +51,6 @@ name: ci
       - ".cargo/config.toml"
       - ".github/workflows/ci.yml"
       - "ci/**"
-      - "docs/**"
       - "nix/**"
   pull_request:
     branches:
@@ -296,12 +295,34 @@ jobs:
             echo "nix not installed on pens runner; nothing to do"
           fi
 
-  maintenance:
-    name: maintenance audit
+  maintenance-pens:
+    name: maintenance audit (pens)
     if: >-
-      (vars.PENS_CI == 'true' || vars.HOSTED_CI == 'true') &&
+      vars.PENS_CI == 'true' &&
       github.event_name == 'workflow_dispatch' && inputs.profile == 'maintenance'
-    runs-on: ${{ vars.PENS_CI == 'true' && fromJSON('["self-hosted","linux","x64","pens","wezterm"]') || 'ubuntu-latest' }}
+    runs-on: [self-hosted, linux, x64, pens, wezterm]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Duplicate dependency report
+        run: cargo tree --locked -d || true
+      - name: Generator guard check
+        run: |
+          if python3 ci/generate-workflows.py; then
+            echo "ERROR: generator ran without explicit flag" >&2
+            exit 1
+          fi
+          echo "generator guard OK (refused without flag)"
+      - name: Whitespace / conflict-marker check
+        run: git diff --check HEAD || true
+
+  maintenance-hosted:
+    name: maintenance audit (hosted, fallback)
+    # Hosted only when pens is not lit, so the audit never double-runs.
+    if: >-
+      vars.HOSTED_CI == 'true' && vars.PENS_CI != 'true' &&
+      github.event_name == 'workflow_dispatch' && inputs.profile == 'maintenance'
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
