@@ -1,5 +1,5 @@
 use crate::domain::ClientInner;
-use crate::pane::mouspens::MouseState;
+use crate::pane::mousestate::MouseState;
 use crate::pane::renderable::{hydrate_lines, RenderableInner, RenderableState};
 use anyhow::bail;
 use async_trait::async_trait;

@@ -1,5 +1,5 @@
 pub use clientpane::ClientPane;
 
 mod clientpane;
-mod mouspens;
+mod mousestate;
 mod renderable;
