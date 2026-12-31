@@ -1,0 +1,14 @@
+{
+  "name": "styrax-mcp",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Clean-room MIT MCP stdio control plane for Styrax terminal mux primitives.",
+  "bin": {
+    "styrax-mcp": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "test": "bun test"
+  }
+}

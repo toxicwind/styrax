@@ -2,7 +2,7 @@
   <img src="https://raw.githubusercontent.com/wezterm/wezterm/main/assets/icon/wezterm-icon.svg" height="96" alt="wezterm" />
 </p>
 
-<h1 align="center">Pens / wezterm</h1>
+<h1 align="center">Styrax (formerly wezterm)</h1>
 
 <p align="center">
   <a href="https://github.com/wezterm/wezterm"><img src="https://img.shields.io/badge/upstream-wezterm%2Fwezterm-blue?style=flat-square" alt="upstream" /></a>
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong>Pens fork</strong> of <a href="https://github.com/wezterm/wezterm">wezterm/wezterm</a> — GPU-accelerated terminal emulator.<br/>
+  <strong>Styrax</strong> fork of <a href="https://github.com/wezterm/wezterm">wezterm/wezterm</a> - GPU-accelerated terminal emulator.<br/>
   Tracks upstream <code>main</code> (last merge <code>372548295</code>) with local protocol extensions.
 </p>
 
@@ -69,3 +69,11 @@ spent working on it!
 * [Patreon](https://patreon.com/WezFurlong)
 * [Ko-Fi](https://ko-fi.com/wezfurlong)
 * [Liberapay](https://liberapay.com/wez)
+
+## Styrax Rename & Absorption Status (2026-12-30)
+
+- Product name locked to **Styrax** (pairs with **Ionone** shell, formerly `forkless`).
+- Branch check: `origin/altwin` and `origin/boxrender` are confirmed ancestors of `main` (`6804252d2`).
+- Internal crate/binary names (`wezterm`, `wezterm-gui`, `wezterm-mux-server`) are preserved during transition to keep `upstream` mergeable and callers intact.
+- Companion MCP server (`wezterm-agent-mcp`) is licensed **PolyForm-Strict-1.0.0**, NOT MIT. It is intentionally NOT merged into this MIT repo pending explicit license confirmation.
+- See `docs/ABSORPTION-PLAN.md` for full absorption layout, caller impact, and public-repo audit.
