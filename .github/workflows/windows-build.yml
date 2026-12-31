@@ -1,0 +1,39 @@
+name: Windows Release Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Styrax (wezterm, wezterm-gui, wezterm-mux-server)
+        run: cargo build --release --bin wezterm --bin wezterm-gui --bin wezterm-mux-server
+
+      - name: Package Windows binaries
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target\release\wezterm.exe dist\styrax.exe
+          Copy-Item target\release\wezterm-gui.exe dist\styrax-gui.exe
+          Copy-Item target\release\wezterm-mux-server.exe dist\styrax-mux-server.exe
+          Copy-Item target\release\wezterm.exe dist\wezterm.exe
+          Get-FileHash dist\*.exe -Algorithm SHA256 | Out-File dist\SHA256SUMS.txt
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: styrax-windows-x64
+          path: dist/
+          retention-days: 14
