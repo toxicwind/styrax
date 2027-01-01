@@ -84,7 +84,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Install Rust (nightly, rustfmt)
@@ -109,7 +109,7 @@ jobs:
     env:
       RUSTC_WRAPPER: sccache
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Format check
@@ -129,7 +129,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Install Rust (nightly)
@@ -147,7 +147,7 @@ jobs:
     env:
       RUSTC_WRAPPER: sccache
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Cargo check (workspace)
@@ -166,7 +166,7 @@ jobs:
     env:
       RUSTC_WRAPPER: sccache
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Build release binary
@@ -176,7 +176,7 @@ jobs:
           mkdir -p dist
           cp target/release/wezterm dist/ 2>/dev/null || true
           tar -czf "dist/wezterm-${GITHUB_REF_NAME}-linux-x64.tar.gz" -C dist wezterm
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wezterm-linux-x64
           path: dist/*.tar.gz
@@ -201,7 +201,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Install Rust (nightly)
@@ -213,7 +213,7 @@ jobs:
           mkdir -p dist
           cp target/release/wezterm dist/
           tar -czf "dist/wezterm-${GITHUB_REF_NAME}-linux-x64.tar.gz" -C dist wezterm
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wezterm-linux-x64
           path: dist/*.tar.gz
@@ -241,14 +241,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Rust (stable)
         uses: dtolnay/rust-toolchain@stable
       - name: Install gelatyx
-        uses: baptiste0928/cargo-install@v2
+        uses: baptiste0928/cargo-install@v3
         with:
           crate: gelatyx
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: 3.x
       - name: Build docs
@@ -257,12 +257,12 @@ jobs:
         run: |
           source "$HOME/.cargo/env" || true
           CARDS=true ./ci/build-docs.sh
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: gh_pages
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   nix-hosted:
     name: nix build (hosted)
@@ -272,7 +272,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install nix
         uses: DeterminateSystems/determinate-nix-action@v3
       - name: Build default package
@@ -286,7 +286,7 @@ jobs:
     runs-on: [self-hosted, linux, x64, pens, wezterm]
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build default package
         run: |
           if command -v nix >/dev/null 2>&1; then
@@ -303,7 +303,7 @@ jobs:
     runs-on: [self-hosted, linux, x64, pens, wezterm]
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Duplicate dependency report
         run: cargo tree --locked -d || true
       - name: Generator guard check
@@ -325,7 +325,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Duplicate dependency report
         run: cargo tree --locked -d || true
       - name: Generator guard check
