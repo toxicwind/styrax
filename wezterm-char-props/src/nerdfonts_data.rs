@@ -4457,7 +4457,7 @@ pub const NERD_FONT_GLYPHS: &[(&str, char)] = &[
     ("md_car_electric_outline", '\u{f15b5}'),                       // 󱖵
     ("md_car_emergency", '\u{f160f}'),                              // 󱘏
     ("md_car_esp", '\u{f0c49}'),                                    // 󰱉
-    ("md_car_estate", '\u{f07a8}'),                                 // 󰞨
+    ("md_car_pens", '\u{f07a8}'),                                 // 󰞨
     ("md_car_hatchback", '\u{f07a9}'),                              // 󰞩
     ("md_car_info", '\u{f11be}'),                                   // 󱆾
     ("md_car_key", '\u{f0b6d}'),                                    // 󰭭
@@ -8718,7 +8718,7 @@ pub const NERD_FONT_GLYPHS: &[(&str, char)] = &[
     ("md_sign_direction_plus", '\u{f0fdc}'),                        // 󰿜
     ("md_sign_direction_remove", '\u{f0fdd}'),                      // 󰿝
     ("md_sign_pole", '\u{f14f8}'),                                  // 󱓸
-    ("md_sign_real_estate", '\u{f1118}'),                           // 󱄘
+    ("md_sign_real_pens", '\u{f1118}'),                           // 󱄘
     ("md_sign_text", '\u{f0782}'),                                  // 󰞂
     ("md_signal", '\u{f04a2}'),                                     // 󰒢
     ("md_signal_2g", '\u{f0712}'),                                  // 󰜒
